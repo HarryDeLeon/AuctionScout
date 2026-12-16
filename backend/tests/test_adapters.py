@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from app.adapters.generic import GenericAdapter
+from app.adapters.icollector import ICollectorAdapter
 from app.adapters.liveauctioneers import LiveAuctioneersAdapter
 from app.adapters.urbanauctions import UrbanAuctionsAdapter
 
@@ -78,3 +79,31 @@ def test_generic_fixture_parse():
     assert lots[0].title == "Ryobi 18V Circular Saw P507"
     assert lots[0].current_bid == 55.00
     assert lots[0].lot_url == "https://example-auctions.test/lot/1"
+
+
+def test_icollector_fixture_parse_includes_target_lot():
+    adapter = ICollectorAdapter()
+    lots = adapter.parse_lots(
+        _read_fixture("icollector_sample.html"),
+        source_url="https://www.icollector.com/Estate-of-Brian-Henderson-in-Castlegar_as118994",
+        max_items=50,
+    )
+    assert len(lots) >= 2
+    target = next(
+        lot for lot in lots if "Mastercraft Rolling Workbench Tool Cabinet with Wood Top" in lot.title
+    )
+    assert target.current_bid == 15.00
+    assert target.opening_bid is None
+    assert target.lot_url == "https://www.icollector.com/Mastercraft-Rolling-Workbench-Tool-Cabinet-with-Wood-Top_i61335393"
+
+
+def test_icollector_fixture_detects_pagination_links():
+    adapter = ICollectorAdapter()
+    page_urls = adapter._pagination_urls(
+        _read_fixture("icollector_sample.html"),
+        source_url="https://www.icollector.com/Estate-of-Brian-Henderson-in-Castlegar_as118994",
+    )
+    assert page_urls == [
+        "https://www.icollector.com/Estate-of-Brian-Henderson-in-Castlegar_as118994",
+        "https://www.icollector.com/Estate-of-Brian-Henderson-in-Castlegar_as118994_p2",
+    ]

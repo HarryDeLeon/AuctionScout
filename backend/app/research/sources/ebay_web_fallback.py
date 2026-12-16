@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import re
 from urllib.parse import quote_plus
 
 import httpx
 from bs4 import BeautifulSoup
 
 from app.adapters.helpers import parse_price
-from app.research.sources.base import ComparableRecord
+from app.research.sources.base import ComparableRecord, SourceConfigurationError
 
 
 class EbayWebFallbackSource:
@@ -14,13 +15,41 @@ class EbayWebFallbackSource:
 
     @staticmethod
     def _similarity(query: str, title: str) -> float:
-        query_tokens = {t for t in query.lower().split() if len(t) > 2}
-        title_tokens = {t for t in title.lower().split() if len(t) > 2}
+        """
+        Improved similarity scoring that penalizes generic tokens.
+        Brand names and model numbers weighted higher than generic terms.
+        """
+        generic_tokens = {
+            "battery",
+            "tool",
+            "pack",
+            "set",
+            "kit",
+            "item",
+            "product",
+            "case",
+            "bag",
+            "new",
+            "used",
+        }
+
+        query_tokens = {
+            t
+            for t in re.findall(r"[a-zA-Z0-9]+", query.lower())
+            if len(t) > 2 and t not in generic_tokens
+        }
+
+        title_tokens = {
+            t
+            for t in re.findall(r"[a-zA-Z0-9]+", title.lower())
+            if len(t) > 2 and t not in generic_tokens
+        }
+
         if not query_tokens:
             return 0.4
-        overlap = len(query_tokens & title_tokens)
-        ratio = overlap / len(query_tokens)
-        return max(0.3, min(0.9, round(ratio, 3)))
+
+        overlap = len(query_tokens & title_tokens) / len(query_tokens)
+        return max(0.2, min(0.9, round(overlap, 3)))
 
     @staticmethod
     def _currency_from_price_text(price_text: str) -> str:
@@ -83,8 +112,15 @@ class EbayWebFallbackSource:
             "Accept-Language": "en-CA,en;q=0.9",
         }
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True, headers=headers) as client:
-            response = await client.get(
-                f"{self.base_url}?_nkw={quote_plus(params['_nkw'])}&_sacat={params['_sacat']}&LH_BIN={params['LH_BIN']}"
-            )
-            response.raise_for_status()
+            try:
+                response = await client.get(
+                    f"{self.base_url}?_nkw={quote_plus(params['_nkw'])}&_sacat={params['_sacat']}&LH_BIN={params['LH_BIN']}"
+                )
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 403:
+                    raise SourceConfigurationError(
+                        "eBay HTML fallback blocked (HTTP 403). Configure EBAY_ACCESS_TOKEN for official eBay API access."
+                    ) from exc
+                raise
         return self.parse_html(response.text, query=query, max_items=12)

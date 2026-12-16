@@ -117,6 +117,17 @@ async def _persist_lot_and_research(db: AsyncSession, search: Search, lot_record
                 image_url=comp.image_url,
                 listing_type=comp.listing_type,
                 similarity=comp.similarity,
+                price_type=comp.price_type,
+                original_price=comp.original_price,
+                original_currency=comp.original_currency,
+                normalized_price_cad=comp.normalized_price_cad,
+                fx_rate=comp.fx_rate,
+                fx_rate_source=comp.fx_rate_source,
+                fx_rate_timestamp=comp.fx_rate_timestamp,
+                match_score=comp.match_score,
+                match_decision=comp.match_decision,
+                match_reasons=list(comp.match_reasons or []),
+                conflict_reasons=list(comp.conflict_reasons or []),
             )
         )
 
@@ -162,7 +173,8 @@ async def run_search(search_id: int) -> None:
             search.progress_total = len(kept)
             search.progress_done = 0
             if adapter.name == "generic":
-                search.warning = f"Using generic adapter for {_domain_name(search.url)}. Data confidence may be lower."
+                generic_warning = f"Using generic adapter for {_domain_name(search.url)}. Data confidence may be lower."
+                search.warning = f"{search.warning} {generic_warning}" if search.warning else generic_warning
             await db.commit()
             await event_bus.publish(search_id, {"type": "progress", "status": "researching", "total": len(kept)})
 
@@ -276,6 +288,17 @@ async def rerun_lot_research(db: AsyncSession, lot_id: int, query: str | None, u
                 image_url=comp.image_url,
                 listing_type=comp.listing_type,
                 similarity=comp.similarity,
+                price_type=comp.price_type,
+                original_price=comp.original_price,
+                original_currency=comp.original_currency,
+                normalized_price_cad=comp.normalized_price_cad,
+                fx_rate=comp.fx_rate,
+                fx_rate_source=comp.fx_rate_source,
+                fx_rate_timestamp=comp.fx_rate_timestamp,
+                match_score=comp.match_score,
+                match_decision=comp.match_decision,
+                match_reasons=list(comp.match_reasons or []),
+                conflict_reasons=list(comp.conflict_reasons or []),
             )
         )
     await db.commit()

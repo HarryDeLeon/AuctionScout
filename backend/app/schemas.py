@@ -41,6 +41,47 @@ class ComparableOut(BaseModel):
     image_url: str | None
     listing_type: str
     similarity: float
+    price_type: str = "unknown"
+    original_price: float | None = None
+    original_currency: str | None = None
+    normalized_price_cad: float | None = None
+    fx_rate: float | None = None
+    fx_rate_source: str | None = None
+    fx_rate_timestamp: str | None = None
+    match_score: float | None = None
+    match_decision: str = "pending"
+    match_reasons: list[str] = Field(default_factory=list)
+    conflict_reasons: list[str] = Field(default_factory=list)
+    user_decision: Literal["pending", "accepted", "rejected"] = "pending"
+    user_decision_note: str | None = None
+    user_decision_at: str | None = None
+
+
+class ComparableDecisionRequest(BaseModel):
+    decision: Literal["pending", "accepted", "rejected"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ValuationBandOut(BaseModel):
+    low: float
+    high: float
+    median: float
+    sample_size: int
+
+
+class ValuationOut(BaseModel):
+    new_retail: ValuationBandOut | None = None
+    used_market: ValuationBandOut | None = None
+    completed_sales: ValuationBandOut | None = None
+    expected_resale_value: float | None = None
+    max_total_acquisition_cost: float | None = None
+    max_recommended_hammer_bid: float | None = None
+    confidence_label: str
+    evidence_count: int
+    insufficient_evidence: bool
+    assumptions: dict[str, float] = Field(default_factory=dict)
+    current_bid_all_in_cost: float | None = None
+    current_bid_margin_indicator: str
 
 
 class ResearchRunOut(BaseModel):
@@ -54,7 +95,8 @@ class ResearchRunOut(BaseModel):
     sample_size: int
     confidence: float
     warning: str | None
-    comparables: list[ComparableOut] = []
+    valuation: ValuationOut | None = None
+    comparables: list[ComparableOut] = Field(default_factory=list)
 
 
 class LotOut(BaseModel):

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuctionScout - Auction Tracking Platform</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>AuctionScout</h1>
+        <nav>
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#auctions">Auctions</a></li>
+                <li><a href="#bids">My Bids</a></li>
+                <li><a href="#reports">Reports</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="home">
+            <h2>Welcome to AuctionScout</h2>
+            <p>Track auctions, manage bids, and analyze auction data with our comprehensive platform.</p>
+            
+            <div class="features">
+                <div class="feature-card">
+                    <h3>Real-time Tracking</h3>
+                    <p>Monitor live auctions as they happen with real-time updates.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Bid Management</h3>
+                    <p>Easily manage and track your bids across multiple auctions.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Data Analysis</h3>
+                    <p>Get insights from auction data with our powerful analytics tools.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="auctions">
+            <h2>Current Auctions</h2>
+            <div class="auction-list" id="auctionList">
+                <!-- Auction items will be loaded here -->
+            </div>
+        </section>
+
+        <section id="bids">
+            <h2>My Bids</h2>
+            <div class="bid-form">
+                <form id="bidForm">
+                    <input type="number" id="auctionId" placeholder="Auction ID" required>
+                    <input type="number" id="bidAmount" placeholder="Bid Amount" required>
+                    <button type="submit">Place Bid</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 AuctionScout. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

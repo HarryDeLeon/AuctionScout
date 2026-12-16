@@ -65,6 +65,70 @@ input, select, button {
   cursor: pointer;
 }
 
+.actions-inline {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.research-panel {
+  margin-top: 1rem;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.panel-card {
+  background: #fff;
+  border: 1px solid #d7dee8;
+  border-radius: 10px;
+  padding: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.band-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px dashed #edf1f8;
+}
+
+.band-label {
+  font-weight: 600;
+  color: #24384d;
+}
+
+.mini-note {
+  font-size: 0.78rem;
+  color: #5c697a;
+}
+
+.reasons-cell {
+  max-width: 320px;
+  white-space: normal;
+}
+
+.accept-btn {
+  background: #daf7e3;
+  border: 1px solid #8ad8a2;
+  color: #0f5b2a;
+}
+
+.reject-btn {
+  background: #fde3e3;
+  border: 1px solid #f0a2a2;
+  color: #7f1313;
+}
+
+.row-selected {
+  background: #f4f9ff;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -161,4 +225,19 @@ th, td {
   text-transform: uppercase;
   background: #dff4e6;
   color: #0d6b35;
+}
+
+@media (max-width: 960px) {
+  .panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .criteria-row {
+    grid-template-columns: 1fr;
+  }
+
+  .import-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

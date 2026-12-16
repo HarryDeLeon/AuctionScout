@@ -1,25 +1,38 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "Auction Scout API"
     database_url: str = "sqlite+aiosqlite:///./auction_scout.db"
-    allowed_origins: str = "http://localhost:5173"
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     default_currency: str = "CAD"
+    usd_to_cad_rate: float = 1.36
+    fx_rate_source: str = "static-config"
     default_tax_rate: float = 0.12
     default_shipping_estimate: float = 40.0
     target_margin_pct: float = 0.30
+    valuation_expected_resale_costs: float = 35.0
+    valuation_risk_allowance: float = 25.0
 
     enable_llm_query_builder: bool = True
     enable_auto_image_recheck: bool = True
     auto_image_recheck_confidence_threshold: float = 0.45
+    enable_ocr_clues: bool = True
+    ocr_timeout_seconds: float = 12.0
+    ocr_cache_ttl_seconds: int = 900
+    ocr_cache_max_entries: int = 512
+    tesseract_cmd: str | None = None
     enable_ebay_sold_prices: bool = False
+    serpapi_api_key: str | None = None
+    bing_search_api_key: str | None = None
     ebay_browse_base_url: str = "https://api.ebay.com/buy/browse/v1/item_summary/search"
     ebay_access_token: str | None = None
     ebay_marketplace_id: str = "EBAY_CA"
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=(".env", Path(__file__).resolve().parent.parent / ".env"), extra="ignore")
 
 
 settings = Settings()

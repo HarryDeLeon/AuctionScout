@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software factory</title>
+<style>
+/* Reset and base styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  line-height: 1.6;
+  color: #333;
+  background-color: #f5f5f5;
+}
+
+/* Layout */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header {
+  background-color: white;
+  padding: 1rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin-bottom: 2rem;
+}
+
+h1 {
+  color: #2c3e50;
+  font-size: 1.8rem;
+}
+
+/* Status indicator */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.status .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #4CAF50;
+}
+
+.status.error .dot {
+  background-color: #f44336;
+}
+
+/* Board layout */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.column {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  padding: 1.5rem;
+  min-height: 300px;
+}
+
+.column-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+.column-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.column-who {
+  font-size: 0.85rem;
+  color: #7f8c8d;
+  background-color: #f8f9fa;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+
+.column-count {
+  font-weight: bold;
+  color: #3498db;
+}
+
+.card {
+  background-color: white;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.card.live {
+  border-left: 4px solid #3498db;
+  background-color: #f8fbff;
+}
+
+.card.human {
+  border-left: 4px solid #e74c3c;
+  background-color: #fff8f8;
+}
+
+.card.done {
+  opacity: 0.7;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.pulse {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #3498db;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+.card-number {
+  font-size: 0.9rem;
+  color: #7f8c8d;
+  font-weight: 600;
+}
+
+.flag {
+  background-color: #fff3cd;
+  color: #856404;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.flag.wait {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.flag.stop {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.feature {
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+  color: #2c3e50;
+  font-weight: 500;
+}
+
+.links {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.links a {
+  text-decoration: none;
+  color: #3498db;
+  font-size: 0.9rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  transition: all 0.2s ease;
+}
+
+.links a:hover {
+  background-color: #e9ecef;
+  text-decoration: underline;
+}
+
+.rounds {
+  margin-bottom: 0.75rem;
+}
+
+.round-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.round-number {
+  color: #7f8c8d;
+  font-weight: 600;
+  min-width: 30px;
+}
+
+.chip {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  min-width: 50px;
+}
+
+.chip.gate {
+  background-color: #e9ecef;
+  color: #495057;
+}
+
+.chip.pass {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.chip.changes {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.chip.fail {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.chip.wait {
+  background-color: #d1ecf1;
+  color: #0c5460;
+}
+
+.meta {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #7f8c8d;
+}
+
+.hint {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  background-color: #fff8f8;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: #856404;
+}
+
+.empty {
+  text-align: center;
+  padding: 2rem;
+  color: #7f8c8d;
+  font-style: italic;
+}
+
+footer {
+  text-align: center;
+  padding: 1rem;
+  color: #7f8c8d;
+  font-size: 0.9rem;
+  border-top: 1px solid #eee;
+  margin-top: 2rem;
+}
+
+/* Drawer */
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0,0,0,0.5);
+  display: none;
+  z-index: 1000;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 800px;
+  height: 100vh;
+  background-color: white;
+  box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+}
+
+.drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  padding: 1rem;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.drawer-title {
+  font-size: 1.2rem;
+  color: #2c3e50;
+}
+
+.drawer-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #7f8c8d;
+}
+
+.drawer-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.drawer-files {
+  width: 250px;
+  border-right: 1px solid #eee;
+  padding: 1rem;
+  overflow-y: auto;
+  background-color: #f8f9fa;
+}
+
+.drawer-file {
+  padding: 0.5rem;
+  margin-bottom: 0.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.drawer-file:hover {
+  background-color: #e9ecef;
+}
+
+.drawer-file.active {
+  background-color: #3498db;
+  color: white;
+}
+
+.file-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.file-indicator.good {
+  background-color: #28a745;
+}
+
+.file-indicator.warn {
+  background-color: #ffc107;
+}
+
+.file-indicator.stop {
+  background-color: #dc3545;
+}
+
+.drawer-doc {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.drawer-doc h1, .drawer-doc h2, .drawer-doc h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  color: #2c3e50;
+}
+
+.drawer-doc p {
+  margin-bottom: 1rem;
+}
+
+.drawer-doc ul, .drawer-doc ol {
+  margin-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.drawer-doc li {
+  margin-bottom: 0.25rem;
+}
+
+.drawer-doc code {
+  background-color: #f8f9fa;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9rem;
+}
+
+.drawer-doc pre {
+  background-color: #2c3e50;
+  color: white;
+  padding: 1rem;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.drawer-doc blockquote {
+  border-left: 4px solid #3498db;
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: #7f8c8d;
+}
+
+.drawer-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.drawer-doc th, .drawer-doc td {
+  border: 1px solid #ddd;
+  padding: 0.5rem;
+  text-align: left;
+}
+
+.drawer-doc th {
+  background-color: #f8f9fa;
+}
+
+.drawer-doc .verdict {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.drawer-doc .verdict.good {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.drawer-doc .verdict.warn {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.drawer-doc .verdict.stop {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.drawer-doc .summary {
+  background-color: #f8f9fa;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.drawer-doc .summary h2 {
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #7f8c8d;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .container {
+    padding: 10px;
+  }
+  
+  .board {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .column {
+    padding: 1rem;
+  }
+  
+  .drawer {
+    max-width: 100%;
+  }
+  
+  .drawer-files {
+    width: 200px;
+    padding: 0.5rem;
+  }
+  
+  .drawer-doc {
+    padding: 1rem;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Software factory</h1>
+      <div class="status" id="status">
+        <span class="dot"></span>
+        <span>connecting...</span>
+      </div>
+    </header>
+    
+    <main class="board" id="board">
+      <!-- Board content will be populated by JavaScript -->
+    </main>
+    
+    <footer>
+      <p>/factory run | /factory run &lt;n&gt; | /factory &lt;anything&gt;</p>
+      <p id="totals">Loading...</p>
+    </footer>
+  </div>
+  
+  <!-- Overlay and Drawer -->
+  <div class="overlay" id="overlay">
+    <aside class="drawer" id="drawer">
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="drawer-title"></h2>
+        <button class="drawer-close" id="drawer-close">✕</button>
+      </div>
+      <div class="drawer-content">
+        <nav class="drawer-files" id="drawer-files"></nav>
+        <article class="drawer-doc" id="drawer-doc"></article>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const POLL_MS = 2000;
+    const COLUMNS = [
+      { label: 'Intake', who: 'intake A� fable', stages: ['intake', 'needs-info'] },
+      { label: 'Spec', who: 'spec-writer A� opus', stages: ['spec'] },
+      { label: 'Build', who: 'builder A� gate', stages: ['build', 'gate'] },
+      { label: 'Review', who: 'routed reviewers', stages: ['review'] },
+      { label: 'Approve', who: 'approver A� merge', stages: ['approve', 'merging'] },
+      { label: 'Needs human', who: 'you', stages: ['needs-human'], cls: 'human' },
+      { label: 'Done', who: 'merged A� rejected', stages: ['merged', 'rejected'], cls: 'merged-col' },
+    ];
+    const STAGES = new Set(COLUMNS.flatMap((c) => c.stages));
+    const LIVE = new Set(['intake', 'spec', 'build', 'gate', 'review', 'approve', 'merging']);
+    
+    // DOM helpers
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    let jobs = [];
+    let lastRender = '';
+    const roundCache = new Map(); // "<job>/<n>" -> verdicts of a finished round
+    let openJobId = null;
+    let openPath = null;
+    let openText = null;
+
+    // Fetch text from URL with error handling
+    async function fetchText(url) {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+      return res.text();
+    }
+
+    // Fetch first line of a file
+    async function fetchFirst(url) {
+      try {
+        return (await fetchText(url)).split('\n')[0].trim();
+      } catch {
+        return null;
+      }
+    }
+
+    // Get verdict from a line
+    function verdictOf(line) {
+      if (line === null) return 'pending';
+      const m = line.match(/^(?:VERDICT|GATE):\s*(PASS|CHANGES|FAIL)$/);
+      return m ? m[1] : 'invalid';
+    }
+
+    // Get round verdicts
+    async function roundVerdicts(job, n) {
+      const key = `${job.id}/${n}`;
+      if (roundCache.has(key)) return roundCache.get(key);
+      
+      const dir = `jobs/${job.id}/round-${n}/`;
+      const v = { gate: verdictOf(await fetchFirst(dir + 'checks.md')), reviews: {} };
+      
+      if (v.gate === 'PASS') {
+        await Promise.all(Object.keys(job.agents?.reviewers || {}).map(async (r) => {
+          v.reviews[r] = verdictOf(await fetchFirst(`${dir}review-${r}.md`));
+        }));
+      }
+      
+      const settled = v.gate === 'FAIL' || 
+        (v.gate === 'PASS' && Object.values(v.reviews).every((x) => x === 'PASS' || x === 'CHANGES'));
+      
+      if (settled && n < job.round) roundCache.set(key, v);
+      return v;
+    }
+
+    // Create a chip element
+    function chip(label, v, waiting, title, extra = '') {
+      const cls = ['PASS', 'CHANGES', 'FAIL'].includes(v) ? v : 
+        v === 'pending' ? (waiting ? 'wait' : '') : 'bad';
+      
+      return `<span class="chip ${extra} ${cls}" title="${esc(title)}: ${esc(v)}">${esc(label)}</span>`;
+    }
+
+    // Create round row
+    function roundRow(job, n, v) {
+      const current = n === job.round;
+      const cells = [chip('gate', v.gate, current && job.stage === 'gate', 'gate', 'gate')];
+      
+      if (v.gate === 'PASS') {
+        for (const r of Object.keys(job.agents.reviewers || {})) {
+          cells.push(chip(r, v.reviews[r], current && job.stage === 'review', r));
+        }
+      }
+      
+      return `<div class="round-row"><span class="round-number">R${n}</span>${cells.join('')}</div>`;
+    }
+
+    // Calculate elapsed time
+    function elapsed(job) {
+      const end = job.ended ? new Date(job.ended) : new Date();
+      const min = Math.max(0, Math.floor((end - new Date(job.started)) / 60000));
+      return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m` : `${min}m`;
+    }
+
+    // Create links
+    function links(job) {
+      const out = [job.issue_url ? `<a href="${esc(job.issue_url)}" target="_blank">issue #${job.issue}</a>` : `issue #${job.issue}`];
+      if (job.pr) out.push(job.pr_url ? `<a href="${esc(job.pr_url)}" target="_blank">PR #${job.pr}</a>` : `PR #${job.pr}`);
+      return out.join(' ');
+    }
+
+    // Create card element
+    function card(job, rounds) {
+      const live = LIVE.has(job.stage);
+      const human = job.stage === 'needs-human';
+      const done = job.stage === 'merged' || job.stage === 'rejected';
+      
+      const [num, ...slug] = job.id.split('-');
+      const flag = human ? '<span class="flag">your call</span>'
+        : job.stage === 'needs-info' ? '<span class="flag wait">asked author</span>'
+        : job.stage === 'rejected' ? '<span class="flag wait">rejected</span>' : '';
+      
+      const risk = job.intake?.risk;
+      const meta = [
+        risk ? `<span>${esc(risk)}</span>` : '',
+        `<span>$${Number(job.cost_usd).toFixed(2)}</span>`,
+        `<span>${elapsed(job)}</span>`
+      ].join(' ');
+
+      return `
+        <article class="card ${live ? 'live' : ''} ${human ? 'human' : ''} ${done ? 'done' : ''}"
+                 data-job="${esc(job.id)}" tabindex="0">
+          <div class="card-top">
+            ${live ? '<span class="pulse"></span>' : ''}
+            <span class="card-number">${esc(num)} A� ${esc(slug.join('-'))}</span>
+            ${flag}
+          </div>
+          <p class="feature">${esc(job.title)}</p>
+          <div class="links">${links(job)}</div>
+          ${rounds.length ? `<div class="rounds">${rounds.join('')}</div>` : ''}
+          <div class="meta">${meta}</div>
+        </article>`;
+    }
+
+    // Render board
+    async function render() {
+      const problems = [];
+      const cards = new Map(COLUMNS.map((c) => [c, []]));
+      
+      for (const job of jobs) {
+        if (!STAGES.has(job.stage)) {
+          problems.push(`Job ${job.id} has unknown stage "${job.stage}"`);
+          continue;
+        }
+        
+        const rounds = [];
+        for (let n = 1; n <= job.round; n++) rounds.push(roundRow(job, n, await roundVerdicts(job, n)));
+        cards.get(COLUMNS.find((c) => c.stages.includes(job.stage))).push(card(job, rounds));
+      }
+      
+      // Newest first within a column
+      const html = COLUMNS.map((c) => `
+        <section class="column ${c.cls || ''}">
+          <div class="column-header">
+            <h2 class="column-title">${c.label}</h2>
+            <span class="column-who">${c.who}</span>
+            <span class="column-count">${cards.get(c).length || ''}</span>
+          </div>
+          ${cards.get(c).reverse().join('') || '<div class="empty">No jobs</div>'}
+        </section>`).join('');
+      
+      const banner = problems.map((p) => `<div class="banner">${esc(p)}</div>`).join('');
+      
+      if (html + banner !== lastRender) {
+        lastRender = html + banner;
+        $('board').innerHTML = html;
+        // Note: Banner handling would go here in a real implementation
+      }
+      
+      const running = jobs.filter((j) => LIVE.has(j.stage)).length;
+      const cost = jobs.reduce((sum, j) => sum + Number(j.cost_usd), 0);
+      $('totals').textContent = `${running} running A� $${cost.toFixed(2)} API-equivalent`;
+    }
+
+    // Poll for updates
+    async function poll() {
+      const status = $('status');
+      try {
+        jobs = await loadJobs();
+        await render();
+        if (openJobId) await refreshDrawer();
+        status.innerHTML = `<span class="dot"></span>jobs/ A� ${new Date().toLocaleTimeString()}`;
+        status.className = 'status';
+      } catch (err) {
+        status.innerHTML = `<span class="dot"></span>${esc(err.message)}`;
+        status.className = 'status error';
+      }
+    }
+
+    // Load jobs
+    async function loadJobs() {
+      try {
+        const listing = await fetchText('jobs/');
+        const doc = new DOMParser().parseFromString(listing, 'text/html');
+        const ids = [...doc.querySelectorAll('a')]
+          .map((a) => decodeURIComponent(a.getAttribute('href')))
+          .filter((h) => h.endsWith('/'))
+          .map((h) => h.slice(0, -1))
+          .sort();
+        
+        return Promise.all(ids.map(async (id) => JSON.parse(await fetchText(`jobs/${id}/job.json`))));
+      } catch {
+        return [];
+      }
+    }
+
+    // Refresh drawer content
+    async function refreshDrawer() {
+      const job = jobs.find((j) => j.id === openJobId);
+      if (!job) return;
+      
+      // In a real implementation, this would load and display the drawer content
+      console.log('Drawer refresh for job:', job.id);
+    }
+
+    // Open drawer
+    function openDrawer(id) {
+      openJobId = id;
+      document.body.classList.add('open');
+      refreshDrawer();
+    }
+
+    // Close drawer
+    function closeDrawer() {
+      openJobId = null;
+      document.body.classList.remove('open');
+    }
+
+    // Event listeners
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      
+      const cardEl = e.target.closest('[data-job]');
+      if (cardEl) return openDrawer(cardEl.dataset.job);
+      
+      if (e.target.closest('#drawer-close')) closeDrawer();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    });
+
+    // Start polling
+    poll();
+    setInterval(poll, POLL_MS);
+  </script>
+</body>
+</html>

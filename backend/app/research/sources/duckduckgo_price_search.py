@@ -7,6 +7,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app.research.sources.base import ComparableRecord
+from app.research.sources.helpers import extract_structured_price
 
 
 class DuckDuckGoPriceSource:
@@ -17,12 +18,41 @@ class DuckDuckGoPriceSource:
 
     @staticmethod
     def _similarity(query: str, title: str) -> float:
-        query_tokens = {t for t in re.findall(r"[a-zA-Z0-9]+", query.lower()) if len(t) > 2}
-        title_tokens = {t for t in re.findall(r"[a-zA-Z0-9]+", title.lower()) if len(t) > 2}
+        """
+        Improved similarity scoring that penalizes generic tokens.
+        Brand names and model numbers weighted higher than generic terms.
+        """
+        generic_tokens = {
+            "battery",
+            "tool",
+            "pack",
+            "set",
+            "kit",
+            "item",
+            "product",
+            "case",
+            "bag",
+            "new",
+            "used",
+        }
+
+        query_tokens = {
+            t
+            for t in re.findall(r"[a-zA-Z0-9]+", query.lower())
+            if len(t) > 2 and t not in generic_tokens
+        }
+
+        title_tokens = {
+            t
+            for t in re.findall(r"[a-zA-Z0-9]+", title.lower())
+            if len(t) > 2 and t not in generic_tokens
+        }
+
         if not query_tokens:
             return 0.4
+
         overlap = len(query_tokens & title_tokens) / len(query_tokens)
-        return max(0.25, min(0.85, round(overlap, 3)))
+        return max(0.2, min(0.9, round(overlap, 3)))
 
     @staticmethod
     def _query_tokens(query: str) -> set[str]:
@@ -44,7 +74,7 @@ class DuckDuckGoPriceSource:
     def _title_is_generic(title: str) -> bool:
         t = title.lower()
         generic_markers = ["shop", "results", "category", "deals", "products", "search"]
-        return any(marker in t for marker in generic_markers) and "milwaukee" in t
+        return any(marker in t for marker in generic_markers)
 
     @staticmethod
     def _has_strong_query_match(query: str, title: str, url: str) -> bool:
@@ -117,25 +147,65 @@ class DuckDuckGoPriceSource:
         return unquote(uddg[0])
 
     @staticmethod
-    def _extract_price_from_page(html: str) -> tuple[float | None, str]:
-        text = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+    def _select_best_price(text: str) -> tuple[float | None, str]:
         patterns = [
-            (r"(?:C\$|C \$|CAD)\s*(\d+(?:\.\d{1,2})?)", "CAD"),
-            (r"(?:US\$|US \$|USD)\s*(\d+(?:\.\d{1,2})?)", "USD"),
-            (r"\$\s*(\d+(?:\.\d{1,2})?)", "CAD"),
+            (r"(?:C\$|C \$|CAD)\s*(\d+(?:\.\d{1,2})?)", "CAD", True),
+            (r"(?:US\$|US \$|USD)\s*(\d+(?:\.\d{1,2})?)", "USD", True),
+            (r"\$\s*(\d+(?:\.\d{1,2})?)", "CAD", False),
         ]
-        for pattern, currency in patterns:
-            match = re.search(pattern, text, flags=re.IGNORECASE)
-            if not match:
-                continue
-            try:
-                value = float(match.group(1))
+
+        installment_markers = [
+            "month",
+            "monthly",
+            "/mo",
+            "bi-weekly",
+            "weekly",
+            "payment",
+            "installment",
+            "finance",
+            "financing",
+        ]
+        price_cue_markers = ["price", "sale", "now", "only", "our price", "current"]
+
+        candidates: list[tuple[float, str, int, int]] = []
+        lowered = text.lower()
+        for pattern, currency, explicit_currency in patterns:
+            for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+                try:
+                    value = float(match.group(1))
+                except ValueError:
+                    continue
                 if value <= 1:
                     continue
-                return value, currency
-            except ValueError:
-                continue
-        return None, "CAD"
+
+                start = max(0, match.start() - 45)
+                end = min(len(text), match.end() + 45)
+                context = lowered[start:end]
+
+                score = 0
+                if explicit_currency:
+                    score += 3
+                if any(marker in context for marker in price_cue_markers):
+                    score += 2
+                if any(marker in context for marker in installment_markers):
+                    score -= 6
+                if value < 20:
+                    score -= 2
+                elif value <= 5000:
+                    score += 1
+
+                candidates.append((value, currency, score, match.start()))
+
+        if not candidates:
+            return None, "CAD"
+
+        candidates.sort(key=lambda item: (item[2], item[0], -item[3]), reverse=True)
+        best_value, best_currency, _score, _pos = candidates[0]
+        return best_value, best_currency
+
+    @staticmethod
+    def _extract_price_from_page(html: str) -> tuple[float | None, str]:
+        return extract_structured_price(html)
 
     async def search(
         self,
@@ -217,21 +287,5 @@ class DuckDuckGoPriceSource:
 
     @staticmethod
     def _extract_price(text: str) -> float | None:
-        patterns = [
-            r"(?:C\$|C \$|CAD)\s*(\d+(?:\.\d{1,2})?)",
-            r"(?:US\$|US \$|USD)\s*(\d+(?:\.\d{1,2})?)",
-            r"\$\s*(\d+(?:\.\d{1,2})?)",
-            r"\b(\d+\.\d{2})\b",
-        ]
-        for pattern in patterns:
-            match = re.search(pattern, text, flags=re.IGNORECASE)
-            if not match:
-                continue
-            try:
-                value = float(match.group(1))
-                if value <= 1:
-                    continue
-                return value
-            except ValueError:
-                continue
-        return None
+        value, _currency = DuckDuckGoPriceSource._select_best_price(text)
+        return value

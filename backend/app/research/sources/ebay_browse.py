@@ -24,7 +24,7 @@ class EbayBrowseSource:
         params = {
             "q": query,
             "limit": "12",
-            "filter": "buyingOptions:{AUCTION|FIXED_PRICE}",
+            "filter": "buyingOptions:{FIXED_PRICE}",
         }
 
         async with httpx.AsyncClient(timeout=20.0) as client:

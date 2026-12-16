@@ -1,0 +1,26 @@
+services:
+  backend:
+    image: ghcr.io/REPLACE_WITH_OWNER/auctionscout-backend:latest
+    container_name: auctionscout-backend
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/auction_scout.db
+      ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
+      EBAY_ACCESS_TOKEN: ${EBAY_ACCESS_TOKEN:-}
+    volumes:
+      - auction_scout_data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/REPLACE_WITH_OWNER/auctionscout-frontend:latest
+    container_name: auctionscout-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  auction_scout_data:
