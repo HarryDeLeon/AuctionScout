@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     enable_ebay_sold_prices: bool = False
     serpapi_api_key: str | None = None
     bing_search_api_key: str | None = None
+    crawlora_api_key: str | None = None
     ebay_browse_base_url: str = "https://api.ebay.com/buy/browse/v1/item_summary/search"
     ebay_access_token: str | None = None
     ebay_marketplace_id: str = "EBAY_CA"

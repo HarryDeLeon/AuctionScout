@@ -20,7 +20,7 @@ from app.research.price_normalizer import (
 from app.research.query_builder import build_queries
 from app.research.scoring import ScoringContext, score_comparable
 from app.research.sources.base import ComparableRecord, SourceConfigurationError
-from app.research.sources.bing_price_search import BingPriceSource
+from app.research.sources.crawlora_price_search import CrawloraPriceSource
 from app.research.sources.duckduckgo_price_search import DuckDuckGoPriceSource
 from app.research.sources.ebay_browse import EbayBrowseSource
 from app.research.sources.ebay_web_fallback import EbayWebFallbackSource
@@ -55,7 +55,7 @@ def _dedupe_comparables(items: list[ComparableRecord]) -> list[ComparableRecord]
 SOURCE_RELEVANCE_FLOOR = {
     "ebay_browse": 0.28,
     "ebay_web_fallback": 0.30,
-    "bing_price": 0.35,
+    "crawlora_price": 0.35,
     "duckduckgo_price": 0.35,
     "google_lens": 0.38,
 }
@@ -126,7 +126,7 @@ class ResearchPipeline:
         self.text_sources = [
             EbayBrowseSource(),
             EbayWebFallbackSource(),
-            BingPriceSource(),
+            CrawloraPriceSource(api_key=settings.crawlora_api_key),
             DuckDuckGoPriceSource(),
         ]
         self.image_sources = [

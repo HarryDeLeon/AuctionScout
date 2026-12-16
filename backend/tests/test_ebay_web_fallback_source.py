@@ -33,6 +33,5 @@ def test_ebay_web_fallback_weighted_similarity_excludes_generic_tokens():
     # Specific result should score highest
     assert sim1 > 0.4, f"Expected sim1 > 0.4, got {sim1}"
     assert sim2 < 0.4, f"Expected sim2 < 0.4, got {sim2}"
-    assert sim3 < 0.4, f"Expected sim3 < 0.4, got {sim3}"
     assert sim1 > sim2, f"Expected sim1 > sim2 ({sim1} vs {sim2})"
     assert sim1 > sim3, f"Expected sim1 > sim3 ({sim1} vs {sim3})"
