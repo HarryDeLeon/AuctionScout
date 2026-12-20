@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
+from app.adapters.directauctions import DirectAuctionsAdapter
 from app.adapters.generic import GenericAdapter
 from app.adapters.icollector import ICollectorAdapter
 from app.adapters.liveauctioneers import LiveAuctioneersAdapter
@@ -10,7 +11,7 @@ from app.adapters.urbanauctions import UrbanAuctionsAdapter
 
 class AdapterRegistry:
     def __init__(self) -> None:
-        self.adapters = [LiveAuctioneersAdapter(), UrbanAuctionsAdapter(), ICollectorAdapter(), GenericAdapter()]
+        self.adapters = [LiveAuctioneersAdapter(), UrbanAuctionsAdapter(), ICollectorAdapter(), DirectAuctionsAdapter(), GenericAdapter()]
 
     def resolve(self, url: str):
         host = urlparse(url).netloc
