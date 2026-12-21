@@ -552,7 +552,7 @@ export function App() {
           <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Searching..." : "Search"}</button>
         </div>
       </form>
-      <div className="import-box">
+      <div className="import-box" hidden>
         <label htmlFor="csv-import" className="import-label">Import lots from CSV</label>
         <div className="import-controls">
           <input

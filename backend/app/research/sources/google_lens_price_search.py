@@ -10,6 +10,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app.config import settings
+from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord, SourceConfigurationError
 from app.research.sources.helpers import extract_structured_price
 
@@ -17,6 +18,7 @@ from app.research.sources.helpers import extract_structured_price
 class GoogleLensPriceSource:
     """Retrieve priced Google Lens visual matches through SerpApi or the direct fallback."""
 
+    source_name = "google_lens"
     endpoint = "https://lens.google.com/uploadbyurl"
     structured_endpoint = "https://serpapi.com/search.json"
 
@@ -310,6 +312,7 @@ class GoogleLensPriceSource:
 
         return result
 
+    @retry_with_backoff
     async def search(
         self,
         query: str,

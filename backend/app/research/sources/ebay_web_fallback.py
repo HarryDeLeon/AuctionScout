@@ -7,10 +7,12 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app.adapters.helpers import parse_price
+from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord, SourceConfigurationError
 
 
 class EbayWebFallbackSource:
+    source_name = "ebay_web_fallback"
     base_url = "https://www.ebay.ca/sch/i.html"
 
     @staticmethod
@@ -95,6 +97,7 @@ class EbayWebFallbackSource:
             )
         return comparables
 
+    @retry_with_backoff
     async def search(
         self,
         query: str,

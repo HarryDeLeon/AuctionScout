@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     ebay_browse_base_url: str = "https://api.ebay.com/buy/browse/v1/item_summary/search"
     ebay_access_token: str | None = None
     ebay_marketplace_id: str = "EBAY_CA"
+    search_result_cache_ttl_days: int = 7
+    enable_search_result_cache: bool = True
+    retry_max_attempts: int = 3
+    retry_base_delay_seconds: float = 1.0
 
     model_config = SettingsConfigDict(env_file=(".env", Path(__file__).resolve().parent.parent / ".env"), extra="ignore")
 

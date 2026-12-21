@@ -3,10 +3,14 @@ from __future__ import annotations
 import httpx
 
 from app.config import settings
+from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord, SourceConfigurationError
 
 
 class EbayBrowseSource:
+    source_name = "ebay_browse"
+
+    @retry_with_backoff
     async def search(
         self,
         query: str,

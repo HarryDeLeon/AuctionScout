@@ -111,3 +111,15 @@ class Comparable(Base):
     user_decision_at: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     research_run: Mapped[ResearchRun] = relationship(back_populates="comparables")
+
+
+class SearchResultCache(Base):
+    __tablename__ = "search_result_cache"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    query_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    query_text: Mapped[str] = mapped_column(Text, nullable=False)
+    cached_results: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)

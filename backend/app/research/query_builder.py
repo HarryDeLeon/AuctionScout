@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 
+from app.research.semantic_expansion import expand_query
+
 NOISE_PATTERNS = [
     r"\blot\s*\d+\b",
     r"\bas is\b",
@@ -66,9 +68,17 @@ def build_queries(
         if clue_terms:
             clue_query = " ".join((tokens[:8] + clue_terms[:4])[:12])
             variants.append(clue_query)
+
+    # Apply semantic expansion to each variant
+    expanded_variants: list[str] = []
+    for variant in variants:
+        semantic_variants = expand_query(variant)
+        expanded_variants.extend(semantic_variants)
+
+    # Deduplicate all variants (original + semantic)
     deduped: list[str] = []
     seen: set[str] = set()
-    for variant in variants:
+    for variant in expanded_variants:
         normalized_variant = re.sub(r"\s+", " ", variant).strip().lower()
         if not normalized_variant or normalized_variant in seen:
             continue

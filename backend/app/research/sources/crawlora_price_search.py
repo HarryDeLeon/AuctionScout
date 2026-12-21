@@ -5,11 +5,13 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord
 
 
 class CrawloraPriceSource:
     base_url = "https://api.crawlora.net"
+    source_name = "crawlora_price"
 
     def __init__(self, api_key: str | None = None):
         self.api_key = api_key
@@ -152,6 +154,7 @@ class CrawloraPriceSource:
         value, _currency = CrawloraPriceSource._select_best_price(text)
         return value
 
+    @retry_with_backoff
     async def search(
         self,
         query: str,

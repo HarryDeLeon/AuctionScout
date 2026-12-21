@@ -7,6 +7,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app.config import settings
+from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord, SourceConfigurationError
 from app.research.sources.helpers import extract_structured_price
 
@@ -151,6 +152,7 @@ class BingPriceSource:
         """Extract price from a full product page using structured data."""
         return extract_structured_price(html)
 
+    @retry_with_backoff
     async def search(
         self,
         query: str,

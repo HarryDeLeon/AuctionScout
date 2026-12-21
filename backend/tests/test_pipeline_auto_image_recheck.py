@@ -8,6 +8,7 @@ class _StubSource:
     def __init__(self, items: list[ComparableRecord]):
         self.items = items
         self.calls = 0
+        self.source_name = "stub_source"
 
     async def search(self, query: str, use_image: bool = False, image_url: str | None = None) -> list[ComparableRecord]:
         self.calls += 1

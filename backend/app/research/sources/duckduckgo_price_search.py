@@ -6,11 +6,13 @@ from urllib.parse import parse_qs, quote_plus, unquote, urlparse
 import httpx
 from bs4 import BeautifulSoup
 
+from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord
 from app.research.sources.helpers import extract_structured_price
 
 
 class DuckDuckGoPriceSource:
+    source_name = "duckduckgo_price"
     base_urls = [
         "https://html.duckduckgo.com/html/",
         "https://duckduckgo.com/html/",
@@ -207,6 +209,7 @@ class DuckDuckGoPriceSource:
     def _extract_price_from_page(html: str) -> tuple[float | None, str]:
         return extract_structured_price(html)
 
+    @retry_with_backoff
     async def search(
         self,
         query: str,

@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.config import settings
 from app.research.aggregator import AggregateResult, aggregate
+from app.research.cache import get_cached_results, set_cached_results
 from app.research.identity import ProductIdentityExtractor
 from app.research.matcher import ACCEPTED_DECISIONS, evaluate_match
 from app.research.ocr_clues import OcrClueExtractor
@@ -148,6 +151,7 @@ class ResearchPipeline:
         query: str | None = None,
         use_image: bool = False,
         image_url: str | None = None,
+        db: AsyncSession | None = None,
     ):
         ocr_clues: list[str] = []
         warnings: list[str] = []
@@ -199,8 +203,17 @@ class ResearchPipeline:
 
         for source in self.text_sources:
             try:
+                source_name = source.source_name
                 for one_query in research_queries:
-                    items = await source.search(one_query, use_image=use_image, image_url=image_url)
+                    items = None
+                    if db:
+                        items = await get_cached_results(db, source_name, one_query)
+
+                    if items is None:
+                        items = await source.search(one_query, use_image=use_image, image_url=image_url)
+                        if db and items:
+                            await set_cached_results(db, source_name, one_query, items)
+
                     for item in items:
                         normalize_comparable_price(item, self.fx_provider)
                         item.similarity = score_comparable(scoring_context, item)
