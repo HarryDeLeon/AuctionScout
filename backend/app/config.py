@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     ebay_browse_base_url: str = "https://api.ebay.com/buy/browse/v1/item_summary/search"
     ebay_access_token: str | None = None
     ebay_marketplace_id: str = "EBAY_CA"
+    ebay_app_id: str | None = None
+    ebay_cert_id: str | None = None
+    ebay_deletion_verification_token: str | None = None
     search_result_cache_ttl_days: int = 7
     enable_search_result_cache: bool = True
     retry_max_attempts: int = 3

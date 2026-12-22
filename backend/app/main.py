@@ -9,6 +9,7 @@ from sqlalchemy import inspect
 from app.api.auth import router as auth_router
 from app.api.comparables import router as comparables_router
 from app.api.debug import router as debug_router
+from app.api.ebay_webhooks import router as ebay_webhooks_router
 from app.api.events import router as events_router
 from app.api.lots import router as lots_router
 from app.api.searches import router as searches_router
@@ -113,6 +114,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(debug_router)
+app.include_router(ebay_webhooks_router)
 app.include_router(system_router)
 app.include_router(searches_router)
 app.include_router(lots_router)
