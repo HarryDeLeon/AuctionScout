@@ -2,5 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "proxy": {
     "entrypoint": "frontend/vercel-proxy.ts"
+  },
+  "env": {
+    "VITE_API_BASE_URL": "https://auction-scout-api.vercel.app"
   }
 }

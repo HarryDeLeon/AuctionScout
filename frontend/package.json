@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && VITE_API_BASE_URL=https://auction-scout-api.vercel.app vite build",
     "preview": "vite preview"
   },
   "dependencies": {
