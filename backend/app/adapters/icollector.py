@@ -148,7 +148,7 @@ class ICollectorAdapter:
         headers = {"User-Agent": "Mozilla/5.0 AuctionScout/1.0"}
         all_lots: list[LotRecord] = []
 
-        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True, headers=headers) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True, headers=headers) as client:
             first_response = await client.get(url)
             first_response.raise_for_status()
 
