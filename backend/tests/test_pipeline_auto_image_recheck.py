@@ -10,7 +10,7 @@ class _StubSource:
         self.calls = 0
         self.source_name = "stub_source"
 
-    async def search(self, query: str, use_image: bool = False, image_url: str | None = None) -> list[ComparableRecord]:
+    async def search(self, query: str, use_image: bool = False, image_url: str | None = None, **kwargs) -> list[ComparableRecord]:
         self.calls += 1
         return self.items
 

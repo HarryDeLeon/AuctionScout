@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from urllib.parse import urlparse
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.research.aggregator import AggregateResult, aggregate
 from app.research.cache import get_cached_results, set_cached_results
+from app.research.debug import LensTracer
 from app.research.identity import ProductIdentityExtractor
 from app.research.matcher import ACCEPTED_DECISIONS, evaluate_match
 from app.research.ocr_clues import OcrClueExtractor
@@ -28,6 +30,8 @@ from app.research.sources.duckduckgo_price_search import DuckDuckGoPriceSource
 from app.research.sources.ebay_browse import EbayBrowseSource
 from app.research.sources.ebay_web_fallback import EbayWebFallbackSource
 from app.research.sources.google_lens_price_search import GoogleLensPriceSource
+
+logger = logging.getLogger(__name__)
 
 
 def _normalize_title(value: str) -> str:
@@ -152,6 +156,7 @@ class ResearchPipeline:
         use_image: bool = False,
         image_url: str | None = None,
         db: AsyncSession | None = None,
+        include_sold_items: bool = False,
     ):
         ocr_clues: list[str] = []
         warnings: list[str] = []
@@ -210,7 +215,10 @@ class ResearchPipeline:
                         items = await get_cached_results(db, source_name, one_query)
 
                     if items is None:
-                        items = await source.search(one_query, use_image=use_image, image_url=image_url)
+                        search_kwargs = {"use_image": use_image, "image_url": image_url}
+                        if hasattr(source, 'search') and 'include_sold' in source.search.__code__.co_varnames:
+                            search_kwargs["include_sold"] = include_sold_items
+                        items = await source.search(one_query, **search_kwargs)
                         if db and items:
                             await set_cached_results(db, source_name, one_query, items)
 
@@ -246,11 +254,16 @@ class ResearchPipeline:
             warnings.append("Image recheck requested, but this lot has no image URL.")
 
         image_comparables: list[ComparableRecord] = []
+        tracer: LensTracer | None = None
 
         if should_use_image:
+            tracer = LensTracer(title)
             for source in self.image_sources:
                 try:
-                    items = await source.search(research_query, use_image=True, image_url=image_url)
+                    search_kwargs = {"use_image": True, "image_url": image_url, "tracer": tracer}
+                    items = await source.search(research_query, **search_kwargs)
+                    tracer.trace("scoring_stage", detail="pipeline_matching", count=len(items))
+
                     for item in items:
                         normalize_comparable_price(item, self.fx_provider)
                         item.similarity = score_comparable(scoring_context, item)
@@ -267,14 +280,22 @@ class ResearchPipeline:
                     image_comparables.extend(items)
                 except SourceConfigurationError as exc:
                     warnings.append(str(exc))
+                    tracer.trace("error", source="image_search", error=str(exc))
                 except Exception as exc:  # noqa: BLE001
                     warnings.append(f"{source.__class__.__name__} failed: {exc}")
+                    tracer.trace("error", source="image_search", error=str(exc))
 
             image_raw = _dedupe_comparables(image_comparables)
+            tracer.trace("scoring_stage", detail="after_dedup", count=len(image_raw))
+
             image_comparables = _filter_low_relevance(image_raw)
+            tracer.trace("scoring_stage", detail="after_relevance_filter", count=len(image_comparables))
 
             if should_auto_recheck and image_comparables:
                 warnings.append("Auto image recheck applied due to low text-search confidence.")
+
+            if tracer.enabled:
+                tracer.dump()
         else:
             image_raw = []
 

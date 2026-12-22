@@ -6,14 +6,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect
 
+from app.api.auth import router as auth_router
 from app.api.comparables import router as comparables_router
+from app.api.debug import router as debug_router
 from app.api.events import router as events_router
 from app.api.lots import router as lots_router
 from app.api.searches import router as searches_router
 from app.api.system import router as system_router
+from app.auth import hash_password
 from app.config import settings
-from app.db import engine
-from app.models import Base
+from app.db import engine, SessionLocal
+from app.models import Base, User
+from sqlalchemy.sql import select
 
 
 def _ensure_search_columns(sync_conn) -> None:
@@ -23,6 +27,8 @@ def _ensure_search_columns(sync_conn) -> None:
         sync_conn.exec_driver_sql("ALTER TABLE searches ADD COLUMN name VARCHAR(160)")
     if "price_sort_order" not in columns:
         sync_conn.exec_driver_sql("ALTER TABLE searches ADD COLUMN price_sort_order VARCHAR(4) DEFAULT 'asc'")
+    if "include_sold_items" not in columns:
+        sync_conn.exec_driver_sql("ALTER TABLE searches ADD COLUMN include_sold_items INTEGER DEFAULT 0")
 
 
 def _ensure_comparable_columns(sync_conn) -> None:
@@ -58,12 +64,40 @@ def _ensure_comparable_columns(sync_conn) -> None:
         sync_conn.exec_driver_sql("ALTER TABLE comparables ADD COLUMN user_decision_at VARCHAR(80)")
 
 
+async def _create_default_users(session) -> None:
+    stmt = select(User).where(User.username.in_(["user1", "user2"]))
+    result = await session.execute(stmt)
+    existing = result.scalars().all()
+
+    for user in existing:
+        await session.delete(user)
+
+    if existing:
+        await session.commit()
+
+    user1 = User(
+        username="user1",
+        hashed_password=hash_password("langley001"),
+    )
+    user2 = User(
+        username="user2",
+        hashed_password=hash_password("langley002"),
+    )
+    session.add(user1)
+    session.add(user2)
+    await session.commit()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(_ensure_search_columns)
         await conn.run_sync(_ensure_comparable_columns)
+
+    async with SessionLocal() as session:
+        await _create_default_users(session)
+
     yield
 
 
@@ -77,6 +111,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
+app.include_router(debug_router)
 app.include_router(system_router)
 app.include_router(searches_router)
 app.include_router(lots_router)

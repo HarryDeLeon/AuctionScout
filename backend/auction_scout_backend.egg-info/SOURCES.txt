@@ -1,6 +1,7 @@
 pyproject.toml
 setup.py
 app/__init__.py
+app/auth.py
 app/config.py
 app/db.py
 app/events.py
@@ -18,6 +19,7 @@ app/adapters/liveauctioneers.py
 app/adapters/registry.py
 app/adapters/urbanauctions.py
 app/api/__init__.py
+app/api/auth.py
 app/api/comparables.py
 app/api/endpoints.py
 app/api/events.py

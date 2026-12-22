@@ -16,6 +16,7 @@ class EbayBrowseSource:
         query: str,
         use_image: bool = False,
         image_url: str | None = None,
+        include_sold: bool = False,
     ) -> list[ComparableRecord]:
         del use_image, image_url
         if not settings.ebay_access_token:
@@ -25,10 +26,15 @@ class EbayBrowseSource:
             "Authorization": f"Bearer {settings.ebay_access_token}",
             "X-EBAY-C-MARKETPLACE-ID": settings.ebay_marketplace_id,
         }
+
+        filter_str = "buyingOptions:{FIXED_PRICE}"
+        if include_sold:
+            filter_str += "|itemCondition:{USED}"
+
         params = {
             "q": query,
             "limit": "12",
-            "filter": "buyingOptions:{FIXED_PRICE}",
+            "filter": filter_str,
         }
 
         async with httpx.AsyncClient(timeout=20.0) as client:

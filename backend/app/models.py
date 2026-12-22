@@ -26,6 +26,7 @@ class Search(Base):
     max_items: Mapped[int] = mapped_column(Integer, nullable=False)
     price_sort_order: Mapped[str] = mapped_column(String(4), nullable=False, default="asc")
     keywords: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    include_sold_items: Mapped[bool] = mapped_column(Integer, default=False)
     status: Mapped[str] = mapped_column(String(30), default="queued")
     progress_done: Mapped[int] = mapped_column(Integer, default=0)
     progress_total: Mapped[int] = mapped_column(Integer, default=0)
@@ -123,3 +124,12 @@ class SearchResultCache(Base):
     cached_results: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

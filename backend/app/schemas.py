@@ -13,6 +13,7 @@ class SearchCreate(BaseModel):
     max_items: int = Field(default=20, ge=1, le=200)
     price_sort_order: Literal["asc", "desc"] = "asc"
     keywords: str | None = None
+    include_sold_items: bool = Field(default=False)
 
 
 class SearchSummary(BaseModel):
@@ -24,6 +25,7 @@ class SearchSummary(BaseModel):
     progress_done: int
     progress_total: int
     price_sort_order: Literal["asc", "desc"]
+    include_sold_items: bool
     warning: str | None
     error: str | None
     created_at: str
@@ -136,3 +138,18 @@ class SearchCreateResponse(BaseModel):
 class RerunResearchRequest(BaseModel):
     query: str | None = None
     use_image: bool = False
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str
+
+
+class UserResponse(BaseModel):
+    id: int
+    username: str

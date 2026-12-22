@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import logging
 import re
 import socket
 from urllib.parse import unquote, urlparse
@@ -10,9 +11,12 @@ import httpx
 from bs4 import BeautifulSoup
 
 from app.config import settings
+from app.research.debug import LensTracer
 from app.research.retry import retry_with_backoff
 from app.research.sources.base import ComparableRecord, SourceConfigurationError
 from app.research.sources.helpers import extract_structured_price
+
+logger = logging.getLogger(__name__)
 
 
 class GoogleLensPriceSource:
@@ -318,9 +322,12 @@ class GoogleLensPriceSource:
         query: str,
         use_image: bool = False,
         image_url: str | None = None,
+        tracer: LensTracer | None = None,
     ) -> list[ComparableRecord]:
         if not use_image or not image_url:
             return []
+
+        tracer = tracer or LensTracer(query)
 
         headers = {
             "User-Agent": "Mozilla/5.0",
@@ -349,15 +356,27 @@ class GoogleLensPriceSource:
                     raise RuntimeError("Google Lens provider returned an invalid response.") from None
                 if not isinstance(data, dict) or data.get("error"):
                     raise RuntimeError("Google Lens provider could not complete the search.")
-                return await self._priced_visual_matches(client, data, query=query)
+
+                raw_matches = data.get("visual_matches", [])
+                tracer.trace("provider_response", source="serpapi", count=len(raw_matches))
+
+                results = await self._priced_visual_matches(client, data, query=query)
+                tracer.trace("extraction_stage", method="structured_api", count=len(results))
+                return results
             response = await client.get(self.endpoint, params=params)
             response.raise_for_status()
             parsed = self.parse_html(response.text, query=query, max_items=8)
+            tracer.trace("extraction_stage", method="html_fallback_initial", count=len(parsed))
+
             if len(parsed) >= 3:
+                tracer.trace("final_selection", method="html_initial_sufficient", count=len(parsed))
                 return parsed
 
             by_url: dict[str, ComparableRecord] = {item.url: item for item in parsed}
             candidates = self._extract_candidates(response.text, max_items=12)
+            tracer.trace("extraction_stage", method="html_fallback_candidates", count=len(candidates))
+
+            fetched_count = 0
             for title, target_url, context_text in candidates:
                 if target_url in by_url:
                     continue
@@ -369,6 +388,7 @@ class GoogleLensPriceSource:
 
                 price, currency = self._extract_price_from_page(page_response.text)
                 if price is None or price > 25000:
+                    tracer.trace("extraction_stage", method="page_fetch_no_price", url=target_url, price=price)
                     continue
 
                 by_url[target_url] = ComparableRecord(
@@ -382,12 +402,17 @@ class GoogleLensPriceSource:
                     listing_type="visual_match",
                     similarity=self._similarity(query, title or context_text),
                 )
+                fetched_count += 1
                 if len(by_url) >= 8:
                     break
+
+            tracer.trace("extraction_stage", method="html_page_fetches", successful=fetched_count)
 
             if not by_url:
                 raise SourceConfigurationError(
                     "Google Lens returned no priced matches. Configure SERPAPI_API_KEY using the setup guide "
                     "to enable structured visual results."
                 )
-            return list(by_url.values())[:8]
+            final_results = list(by_url.values())[:8]
+            tracer.trace("final_selection", method="html_fallback", count=len(final_results))
+            return final_results

@@ -88,7 +88,7 @@ async def _persist_lot_and_research(db: AsyncSession, search: Search, lot_record
     db.add(lot)
     await db.flush()
 
-    query, comps, agg, warning = await pipeline.run(lot.title, lot.description, image_url=lot.image_url, db=db)
+    query, comps, agg, warning = await pipeline.run(lot.title, lot.description, image_url=lot.image_url, db=db, include_sold_items=search.include_sold_items)
     run = ResearchRun(
         lot_id=lot.id,
         query_text=query,
@@ -254,6 +254,8 @@ async def rerun_lot_research(db: AsyncSession, lot_id: int, query: str | None, u
     lot = await db.get(Lot, lot_id)
     if not lot:
         raise ValueError("Lot not found")
+    search = await db.get(Search, lot.search_id)
+    include_sold = search.include_sold_items if search else False
     query_text, comps, agg, warning = await pipeline.run(
         lot.title,
         lot.description,
@@ -261,6 +263,7 @@ async def rerun_lot_research(db: AsyncSession, lot_id: int, query: str | None, u
         use_image=use_image,
         image_url=lot.image_url,
         db=db,
+        include_sold_items=include_sold,
     )
     run = ResearchRun(
         lot_id=lot.id,
