@@ -144,28 +144,40 @@ async def _store_notification(notification_id: str, notification: dict) -> bool:
 @router.get("/account-deletion")
 async def ebay_account_deletion_challenge(
     challenge_code: str = Query(...),
+    request: Request = None,
 ) -> dict:
     """Handle eBay's URL validation challenge (GET request).
 
     eBay sends this during initial webhook registration to verify
     the endpoint is reachable and controlled by us.
+
+    Per eBay docs, the challenge response must hash:
+    challengeCode + verificationToken + endpoint (in that order)
     """
     if not settings.ebay_deletion_verification_token:
         logger.error("EBAY_DELETION_VERIFICATION_TOKEN not configured")
         raise HTTPException(status_code=400, detail="Webhook not configured")
 
-    # Create the challenge response
-    challenge_response = challenge_code + settings.ebay_deletion_verification_token
+    # Get the endpoint URL from the request
+    # Format: https://auction-scout.vercel.app/api/ebay/account-deletion
+    endpoint_url = str(request.url).split("?")[0] if request else "https://auction-scout.vercel.app/api/ebay/account-deletion"
+
+    # Create the challenge response - MUST be in this order: code + token + endpoint
+    challenge_response = (
+        challenge_code
+        + settings.ebay_deletion_verification_token
+        + endpoint_url
+    )
 
     # Hash it with SHA256
     challenge_hash = hashlib.sha256(challenge_response.encode()).digest()
 
-    # Base64 encode
-    import base64
+    # Hex encode (not base64 - eBay returns hexadecimal)
+    encoded = challenge_hash.hex()
 
-    encoded = base64.b64encode(challenge_hash).decode()
-
-    logger.info("eBay account deletion webhook URL challenge received and verified")
+    logger.info(f"eBay account deletion webhook URL challenge verified")
+    logger.debug(f"Challenge code: {challenge_code}")
+    logger.debug(f"Endpoint: {endpoint_url}")
     return {"challengeResponse": encoded}
 
 
