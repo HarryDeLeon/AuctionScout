@@ -1,75 +1,76 @@
 """Vercel serverless handler for eBay account deletion webhook.
 
-This runs as a separate serverless function endpoint on Vercel.
-Path: /api/ebay/account-deletion.py → https://auction-scout.vercel.app/api/ebay/account-deletion
+Vercel Python handler function format.
+Path: /api/ebay/account_deletion.py → https://auction-scout.vercel.app/api/ebay/account-deletion
 """
 
-from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 import json
 import hashlib
-import sys
-import os
-
-# Add backend directory to Python path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../backend'))
-
-from app.config import settings
 
 
-class handler(BaseHTTPRequestHandler):
-    """Vercel serverless function handler for eBay account deletion webhook."""
+def handler(request):
+    """Vercel serverless function handler for eBay account deletion webhook.
 
-    def do_GET(self):
-        """Handle eBay challenge code validation (GET request)."""
-        # Parse query parameters
-        parsed = urlparse(self.path)
-        params = parse_qs(parsed.query)
-        challenge_code = params.get('challenge_code', [None])[0]
+    Args:
+        request: Vercel request object with method, url, headers, body
 
-        if not challenge_code:
-            self.send_error(400, "Missing challenge_code parameter")
-            return
+    Returns:
+        Tuple of (body, status_code, headers) or response string
+    """
+    # Read settings at runtime since they may not be available at import
+    from app.config import settings
 
-        if not settings.ebay_deletion_verification_token:
-            self.send_error(400, "Webhook not configured")
-            return
+    if request.method == "GET":
+        return handle_get(request, settings)
+    elif request.method == "POST":
+        return handle_post(request, settings)
+    else:
+        return json.dumps({"error": "Method not allowed"}), 405, {"Content-Type": "application/json"}
 
-        try:
-            # Get the endpoint URL from the request
-            endpoint_url = f"https://{self.headers.get('Host')}/api/ebay/account-deletion"
 
-            # Create the challenge response - must be in order: code + token + endpoint
-            challenge_response = (
-                challenge_code
-                + settings.ebay_deletion_verification_token
-                + endpoint_url
-            )
+def handle_get(request, settings):
+    """Handle eBay challenge code validation (GET request)."""
+    # Parse query parameters
+    parsed = urlparse(request.url)
+    params = parse_qs(parsed.query)
+    challenge_code = params.get('challenge_code', [None])[0]
 
-            # Hash with SHA256 and convert to hex
-            challenge_hash = hashlib.sha256(challenge_response.encode()).digest()
-            encoded = challenge_hash.hex()
+    if not challenge_code:
+        return json.dumps({"error": "Missing challenge_code parameter"}), 400, {"Content-Type": "application/json"}
 
-            # Return JSON response
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            response = json.dumps({"challengeResponse": encoded})
-            self.wfile.write(response.encode())
+    if not settings.ebay_deletion_verification_token:
+        return json.dumps({"error": "Webhook not configured"}), 400, {"Content-Type": "application/json"}
 
-        except Exception as e:
-            self.send_error(500, f"Error processing challenge: {str(e)}")
+    try:
+        # Get the endpoint URL from the request
+        host = request.headers.get('Host', 'auction-scout.vercel.app')
+        endpoint_url = f"https://{host}/api/ebay/account-deletion"
 
-    def do_POST(self):
-        """Handle eBay account deletion notifications (POST request)."""
-        # For now, just acknowledge the notification
-        # Full verification would require the RSA signature check
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/json')
-        self.end_headers()
+        # Create the challenge response - must be in order: code + token + endpoint
+        challenge_response = (
+            challenge_code
+            + settings.ebay_deletion_verification_token
+            + endpoint_url
+        )
 
-        response = json.dumps({
-            "status": "acknowledged",
-            "message": "Account deletion notification received",
-        })
-        self.wfile.write(response.encode())
+        # Hash with SHA256 and convert to hex
+        challenge_hash = hashlib.sha256(challenge_response.encode()).digest()
+        encoded = challenge_hash.hex()
+
+        response = json.dumps({"challengeResponse": encoded})
+        return response, 200, {"Content-Type": "application/json"}
+
+    except Exception as e:
+        return json.dumps({"error": f"Error processing challenge: {str(e)}"}), 500, {"Content-Type": "application/json"}
+
+
+def handle_post(request, settings):
+    """Handle eBay account deletion notifications (POST request)."""
+    # For now, just acknowledge the notification
+    # Full verification would require the RSA signature check
+    response = json.dumps({
+        "status": "acknowledged",
+        "message": "Account deletion notification received",
+    })
+    return response, 200, {"Content-Type": "application/json"}
