@@ -67,10 +67,32 @@ def handle_get(request, settings):
 
 def handle_post(request, settings):
     """Handle eBay account deletion notifications (POST request)."""
-    # For now, just acknowledge the notification
-    # Full verification would require the RSA signature check
-    response = json.dumps({
-        "status": "acknowledged",
-        "message": "Account deletion notification received",
-    })
-    return response, 200, {"Content-Type": "application/json"}
+    try:
+        # Read the request body
+        body = request.get("body", "")
+        if isinstance(body, bytes):
+            body = body.decode('utf-8')
+
+        # Parse JSON if present
+        if body:
+            try:
+                notification = json.loads(body)
+            except json.JSONDecodeError:
+                notification = {}
+        else:
+            notification = {}
+
+        # For now, just acknowledge the notification
+        # Full verification would require the RSA signature check
+        response = json.dumps({
+            "status": "acknowledged",
+            "message": "Account deletion notification received",
+            "notification_id": notification.get("metadata", {}).get("notificationId", "unknown"),
+        })
+        return response, 200, {"Content-Type": "application/json"}
+
+    except Exception as e:
+        return json.dumps({
+            "error": f"Error processing notification: {str(e)}",
+            "status": "error",
+        }), 500, {"Content-Type": "application/json"}
