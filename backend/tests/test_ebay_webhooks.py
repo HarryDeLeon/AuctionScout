@@ -32,24 +32,36 @@ async def test_ebay_account_deletion_challenge_valid(monkeypatch):
     assert len(result["challengeResponse"]) > 0
 
 
-@pytest.mark.asyncio
-async def test_ebay_account_deletion_notification_missing_signature(client, monkeypatch):
-    """Should return 400 if signature header is missing."""
-    from app.config import settings
+def test_ebay_account_deletion_notification_acknowledged(client, monkeypatch):
+    """Should acknowledge the notification even without a signature header.
 
-    monkeypatch.setattr(settings, "ebay_deletion_verification_token", "token")
-    monkeypatch.setattr(settings, "ebay_app_id", "app-id")
-    monkeypatch.setattr(settings, "ebay_cert_id", "cert-id")
+    eBay disables a webhook that does not return 2xx, so the handler
+    acknowledges first and stores the payload for review. Signature
+    verification is not yet enforced (see _verify_signature).
+    """
+    stored: list[tuple[str, dict]] = []
 
-    notification = {"type": "ACCOUNT_DELETION", "data": {}}
+    async def fake_store(notification_id: str, notification: dict) -> bool:
+        stored.append((notification_id, notification))
+        return True
+
+    monkeypatch.setattr("app.api.ebay_webhooks._store_notification", fake_store)
+
+    notification = {
+        "metadata": {"notificationId": "note-123"},
+        "type": "MARKETPLACE_ACCOUNT_DELETION",
+        "data": {},
+    }
 
     response = client.post(
         "/api/ebay/account-deletion",
         content=json.dumps(notification),
     )
 
-    assert response.status_code == 400
-    assert "signature" in response.json()["detail"].lower()
+    assert response.status_code == 200
+    assert response.json()["status"] == "acknowledged"
+    assert response.json()["notification_id"] == "note-123"
+    assert stored and stored[0][0] == "note-123"
 
 
 def test_parse_signature_header():

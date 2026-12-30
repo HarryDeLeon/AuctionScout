@@ -43,10 +43,16 @@ def _parse_signature_header(header: str) -> WebhookSignature | None:
             if "=" in item:
                 key, val = item.split("=", 1)
                 parts[key.strip()] = val.strip()
+        algorithm = parts.get("algorithm", "").strip()
+        certificate_id = parts.get("certificateId", "").strip()
+        signature = parts.get("signature", "").strip()
+        if not (algorithm and certificate_id and signature):
+            logger.warning("Signature header missing required fields")
+            return None
         return WebhookSignature(
-            algorithm=parts.get("algorithm", "").upper(),
-            certificate_id=parts.get("certificateId", ""),
-            signature=parts.get("signature", ""),
+            algorithm=algorithm.upper(),
+            certificate_id=certificate_id,
+            signature=signature,
         )
     except Exception as e:
         logger.warning(f"Failed to parse signature header: {e}")

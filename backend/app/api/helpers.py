@@ -141,6 +141,7 @@ async def build_search_summary(search: Search) -> SearchSummary:
         progress_done=search.progress_done,
         progress_total=search.progress_total,
         price_sort_order=search.price_sort_order,
+        include_sold_items=bool(search.include_sold_items),
         warning=search.warning,
         error=search.error,
         created_at=search.created_at.isoformat(),
