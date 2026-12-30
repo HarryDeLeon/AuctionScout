@@ -16,7 +16,3 @@ Write-Host ""
 Write-Host "Both servers are starting..." -ForegroundColor Cyan
 Write-Host "Backend:  http://127.0.0.1:8000" -ForegroundColor Yellow
 Write-Host "Frontend: http://localhost:5173" -ForegroundColor Yellow
-Write-Host ""
-Write-Host "Login credentials:" -ForegroundColor Cyan
-Write-Host "  user1 / langley001" -ForegroundColor Yellow
-Write-Host "  user2 / langley002" -ForegroundColor Yellow
