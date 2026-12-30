@@ -1,5 +1,4 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Login } from "./Login";
 
 type SearchSummary = {
   id: number;
@@ -94,18 +93,7 @@ type SortDirection = "asc" | "desc";
 const envApiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
 const API_BASE = (envApiBase && envApiBase.length > 0 ? envApiBase : "http://127.0.0.1:8000").replace(/\/+$/, "");
 
-function getAuthHeaders(token: string | null) {
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  return headers;
-}
-
 export function App() {
-  const [token, setToken] = useState<string | null>(() => {
-    return typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
-  });
   const [searchName, setSearchName] = useState("");
   const [url, setUrl] = useState("https://www.liveauctioneers.com/");
   const [minPrice, setMinPrice] = useState("");
@@ -130,16 +118,6 @@ export function App() {
   const latestSearchRequest = useRef(0);
   const latestHistoryRequest = useRef(0);
 
-  function handleLogin(newToken: string) {
-    setToken(newToken);
-    localStorage.setItem("auth_token", newToken);
-  }
-
-  function handleLogout() {
-    setToken(null);
-    localStorage.removeItem("auth_token");
-  }
-
   function selectSearch(id: number | null) {
     activeSearchId.current = id;
     latestSearchRequest.current += 1;
@@ -148,12 +126,7 @@ export function App() {
 
   async function loadHistory() {
     const request = ++latestHistoryRequest.current;
-    const headers = getAuthHeaders(token);
-    console.log("loadHistory - token:", token ? token.substring(0, 30) + "..." : "null");
-    console.log("loadHistory - headers:", headers);
-    const res = await fetch(`${API_BASE}/api/searches`, {
-      headers: headers,
-    });
+    const res = await fetch(`${API_BASE}/api/searches`);
     console.log("loadHistory - response status:", res.status);
     if (!res.ok) {
       throw new Error(`Could not load recent searches (${res.status})`);
@@ -167,7 +140,6 @@ export function App() {
   async function loadSearch(id: number, syncForm: boolean = false) {
     const request = activeSearchId.current === id ? ++latestSearchRequest.current : null;
     const res = await fetch(`${API_BASE}/api/searches/${id}`, {
-      headers: getAuthHeaders(token),
     });
     if (!res.ok) {
       throw new Error(await res.text());
@@ -197,23 +169,19 @@ export function App() {
   }
 
   useEffect(() => {
-    if (!token) {
-      return;
-    }
-    console.log("Loading history with token...");
     loadHistory().catch((err: unknown) => {
       const errorMsg = err instanceof Error ? err.message : "Could not load recent searches";
       console.error("Error loading history:", errorMsg);
       setError(errorMsg);
     });
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (!searchId || !token) {
+    if (!searchId) {
       return;
     }
     const currentSearchId = searchId;
-    const source = new EventSource(`${API_BASE}/api/events/${currentSearchId}?token=${encodeURIComponent(token)}`);
+    const source = new EventSource(`${API_BASE}/api/events/${currentSearchId}`);
     const refresh = () => {
       loadSearch(currentSearchId)
         .then((body) => {
@@ -321,7 +289,7 @@ export function App() {
     try {
       const res = await fetch(`${API_BASE}/api/searches`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders(token) },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: searchName.trim() || null,
           url,
@@ -352,8 +320,7 @@ export function App() {
     try {
       const res = await fetch(`${API_BASE}/api/searches/${id}`, {
         method: "DELETE",
-        headers: getAuthHeaders(token),
-      });
+        });
       if (!res.ok) {
         throw new Error(await res.text());
       }
@@ -392,8 +359,7 @@ export function App() {
 
       const res = await fetch(`${API_BASE}/api/searches/import-csv`, {
         method: "POST",
-        headers: getAuthHeaders(token),
-        body: formData,
+          body: formData,
       });
       if (!res.ok) {
         throw new Error(await res.text());
@@ -473,7 +439,7 @@ export function App() {
     try {
       const res = await fetch(`${API_BASE}/api/lots/${lotId}/research`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders(token) },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ use_image: true }),
       });
       if (!res.ok) {
@@ -496,7 +462,7 @@ export function App() {
     try {
       const res = await fetch(`${API_BASE}/api/comparables/${comparableId}/decision`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders(token) },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ decision }),
       });
       if (!res.ok) {
@@ -570,15 +536,10 @@ export function App() {
     );
   }
 
-  if (!token) {
-    return <Login onLogin={handleLogin} apiBase={API_BASE} />;
-  }
-
   return (
     <div className="page">
       <div className="header">
         <h1>Auction Scout</h1>
-        <button className="logout-btn" onClick={handleLogout}>Log Out</button>
       </div>
       {error && <div style={{ padding: "1rem", background: "#ffe6e6", color: "#c00", borderRadius: "4px", margin: "1rem 0" }}>
         <strong>Error:</strong> {error}

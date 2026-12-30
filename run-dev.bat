@@ -20,4 +20,3 @@ echo Both servers starting in separate windows...
 echo Backend:  http://127.0.0.1:8000
 echo Frontend: http://localhost:5173
 echo.
-echo Login with: user1 / langley001  or  user2 / langley002
